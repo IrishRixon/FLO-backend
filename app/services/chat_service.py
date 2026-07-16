@@ -1,35 +1,35 @@
+from asyncpg import Pool
 from langgraph.checkpoint.memory import InMemorySaver
 from langchain_core.messages import SystemMessage
 from langchain_core.messages import HumanMessage
 from langchain.agents import create_agent
 from langchain_openai.chat_models import ChatOpenAI
 
-import os
+from app.ai.tools.tools import get_categories, set_budgets
+from app.ai.tools.tools_agent import budgeting_assistant_agent
+from app.config.llm_config import llm
 
 class ChatService:
     def __init__(self):
-        self.system_prompt = """
-            You are a helpful chatbot for a financial tracking app. only respond in English
+        self.system_prompt = f"""
+            You are a helpful chatbot for a financial tracking app.
+            Only respond in English.
         """
 
-        self.llm = ChatOpenAI(
-            model="deepseek-v4-flash",
-            api_key=os.getenv("OPENAI_API_KEY"),  
-            base_url="https://api.deepseek.com/v1"
-        )
         self.agent = create_agent(
-            self.llm,
+            llm,
             system_prompt=self.system_prompt,
+            tools=[get_categories, budgeting_assistant_agent, set_budgets],
             checkpointer=InMemorySaver()
         )
 
-    def chat(self, message: str) -> str:
+    async def chat(self, message: str, config_id: str, user_id: str) -> str:
 
-        message = HumanMessage(content=message)
+        message = HumanMessage(content=f"user_id {user_id}: {message}")
 
-        config = {"configurable": {"thread_id": "1"}}
+        config = {"configurable": {"thread_id": config_id}}
 
-        response = self.agent.invoke({"messages": [message]}, config)
+        response = await self.agent.ainvoke({"messages": [message]}, config)
         
         return response
     

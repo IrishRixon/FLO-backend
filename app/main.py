@@ -1,10 +1,11 @@
+
 from dotenv import load_dotenv
+load_dotenv()
 from app.config.database import create_pool, close_pool
 from contextlib import asynccontextmanager
 from app.api import routing
 from fastapi import FastAPI
 
-load_dotenv()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

@@ -31,7 +31,7 @@ async def create_pool() -> asyncpg.Pool | None:
     last_err: Exception | None = None
     for attempt in range(1, 4):
         try:
-            pool = await asyncpg.create_pool(DATABASE_URL, min_size=2, max_size=10)
+            pool = await asyncpg.create_pool(DATABASE_URL, min_size=2, max_size=10, statement_cache_size=0)
             print("✅ Database connection pool created successfully")
             return pool
         except Exception as e:
