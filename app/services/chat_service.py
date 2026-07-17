@@ -29,7 +29,11 @@ class ChatService:
 
         config = {"configurable": {"thread_id": config_id}}
 
-        response = await self.agent.ainvoke({"messages": [message]}, config)
+        async for event in self.agent.astream_events({"messages": [message]}, config, version="v2"):
+            if event["event"] == "on_chat_model_stream":
+                chunk = event["data"]["chunk"]
+
+                if chunk.content:
+                    yield chunk.content
         
-        return response
     

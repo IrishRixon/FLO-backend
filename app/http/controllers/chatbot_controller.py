@@ -1,13 +1,9 @@
+from fastapi.responses import StreamingResponse
+
 from app.services.chat_service import ChatService
 from dotenv import load_dotenv
-from langchain_core.messages import HumanMessage
-from langchain.agents import create_agent
-import asyncpg
-from app.config.database import get_pool
-from fastapi import Depends
 from app.http.request.chatbot_request import MessageRequest
 from fastapi import APIRouter
-from langchain_openai import ChatOpenAI
 from uuid import uuid4
 
 load_dotenv()
@@ -25,12 +21,15 @@ class ChatBotController:
             if not mess.config_id:
                 mess.config_id = uuid4().hex
 
-            response = await ChatBotController.chat_service.chat(mess.message, mess.config_id, mess.user_id)
+            async def generator():
+             async for chunk in ChatBotController.chat_service.chat(
+                mess.message,
+                mess.config_id,
+                mess.user_id
+            ):
+                yield chunk  # ⚠️ no buffering
 
-            print(response)
-            return({
-                "message": response["messages"][-1].content,
-                "config_id": mess.config_id
-                })
+            print(f"Streaming response for config_id: {mess.config_id}")
+            return StreamingResponse(generator(), media_type="text/plain", headers={"X-Config-ID": mess.config_id})
         except Exception as e:
             return({"message": str(e)})
